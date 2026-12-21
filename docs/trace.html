@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YitBestEPD · 波形查看器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#1b2a30;font:15px/1.6 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:32px 24px}
+header,.key,.inputs,.bar{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}header{border-bottom:1px solid #b9c1bd;padding-bottom:18px}
+h1{font-size:clamp(25px,4vw,36px);margin:0;letter-spacing:-.04em}
+small,output,code{font:600 14px/1.5 ui-monospace,monospace;color:#156a62}
+.inputs{margin:22px 0}select,button{border:1px solid #9faeab;border-radius:5px;padding:7px;background:#fff;color:inherit;font:inherit}
+select{margin-left:6px}button{cursor:pointer}button:hover{background:#e2e9e4}
+#chart{display:grid;gap:2px;margin:12px 0 22px;align-items:center;overflow:auto}
+#chart i{height:22px;cursor:crosshair;border-radius:2px}
+#chart span{font:12px/1.8 monospace;text-align:center}
+#chart .on{outline:2px solid #192f3a;outline-offset:-1px}
+.key{gap:14px;font-size:13px;margin-top:20px}.key b{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}
+.bar{gap:12px}input[type=range]{flex:1;min-width:100px;accent-color:#14675c}
+p{margin:12px 0 0}footer{margin-top:20px;font-size:13px;color:#52646b}
+@media(max-width:680px){main{padding:18px 12px}.inputs{gap:8px}#chart{gap:1px}.key{gap:8px}}
+</style>
+<main>
+<header><div><small>YitBestEPD / PaperS3</small><h1>一个像素，怎样分带刷新？</h1></div><output id="summary"></output></header>
+<section class="inputs">
+<label>模式<select id="mode"><option value="2">双带翻页</option><option value="1">逐带翻页</option><option value="12">普通刷新</option><option value="0">输入刷新</option></select></label>
+<label>旧灰阶<select id="a"></select></label><label>新灰阶<select id="b"></select></label>
+<button id="swap">交换灰阶</button><label><input type="checkbox" id="reverse"> 反向扫描</label>
+</section>
+<div class="bar"><strong>每行代表 45 行像素</strong><small id="detail"></small></div>
+<div id="chart" aria-label="12 个分带的驱动码，横轴为扫描序号"></div>
+<label class="bar">扫描序号<input type="range" id="scan" min="1" value="19"><output id="index"></output></label>
+<div class="key" id="legend"></div>
+<p id="note"></p>
+<footer>拖动滑块或指向色块查看时序。灰阶 0 为黑，15 为白。图中使用 balanced.bin 的驱动码，假设各带存在相同的像素变化。图示未模拟光学亮度、温度或残影。</footer>
+</main>
+<!--
+MIT License
+
+Copyright (c) 2026 e7h4n
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<script>
+// Embedded PaperS3 balanced waveform. See LICENSE.refresh in the distribution.
+const data = atob("AAAAAAqCAgBAAAAAAIACCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgAAAIAAAAAAAAAAAAAAAAKioIAQAgAQACAIggACAgIAAAAAAAAAgAAAAAAAAAAAAAAAAAQBAAAEUAgAIEAACAoCACCACCAgAAAAoCAAAAASoqKAJAIAUAAgCIIACiICoAIAAAAAAIAAAgCAAAAAAAAAIAAFBQAACFQIICBGAAgKQoCgSqiqqAAKgJAgAAAAIqqigCgCAKAgIgiCCAoiQqAiAACqoIKCAAIAgAAAAACCAiAACRUIoAlUiighqggKKoqgoEqqqqgAKoiQIAAAACKqooAoooqgICIIggiKooKgogAAqqiCgoACAIoAAAAAiqKgAClqqKgJpaooIqooCiqKoqBKqqqoACqIkCAAAAAiqqKgKKKqoCAiCIkqiqKCqKIAgKqoioKAAgCKgAAAAIqqoAAqaqioCamqKCKqqoqqiqKQaqqqqAIqhJAgAAAAIqqioCiiqqAgIgiJKoqiimiiAICqqKqCgAIAioAAAiAKqqKIqqqoqAqqqigiqqqKqqqqkmqqqqgKKoSQIAAAACKqoqAoqqqgICIIiSqKoolqooKAqqiqgkgCAIoAAIKoCqqiiqqqqKgKqqoqKqqqiqqqqpFqqqqoCiqEUSAAAAAiqqKgKKqqoCAiKIkqiqKJaqKCiGqoqoFKogCKACCKqEqqooqqqqiqCqqqKiqqqoVpqqpRaqqqqAqqpFEgAAAIIqqiYCiqqqAgIiqJKoqqiWqigohqqKqBSqoggQgoiqhKqqKKaqqoqgqqqiqqqqqFZalZUWqqqpQKqqRRIAAABCKqomAoqqqoKComhSqKqqlqoqKIaqiqoUqqIoVIKoqoSqqiiWqqqKqqqqoWqqqqhWWlVVFqqqqUiqZkUSAAACUiqlFRKKqqqCgqJkWqiamlaqKqqmqoqmlqqiplSqqKmkqqoqVqqqiWqqqmFWqqpoVlZVVRaqqVVIalZkEgAAAZIllRUiiqqmioGqZFaolZZWqiqqZqqKlpaqoqZWqqipZKqpKlaqqkVWqqpRVqqqaFZWVVUWqmVVRGVWJBEAAAKSFZUVKoqqpoaBqmRWpFWWVqoqqlaqhlaWqpKmVqqomVSqqSpWqqlFVqqlUVaqmVRWVVVVFpZlVURVVSRRAAABUhWVFiKKqqaGoZhEVqRVlVaqGqZWlUVVVqqSpFaqqFVUmpUWVqqlRVaqpVFWqVVUVlVVVRaVVVVEVVUUUQAAAVYVVRomipqVhqGZRFZUVVVUoRqVVlVFVVaqkqVWqqRVVpVVFVaqpUVWaqVRVpVVVFZVVVUWVVVVRFVVFFKAAAFWFVoqZoqqaUahmVZWVFVVVKUWlVZVRVVWqpEVVqqkVVZVVRVWqWVFVmqlUVaVVVRWVVVVFlVVVURVVRRSgAABVipqKZaKlVlFoVlVVlRVVVRVFVVWVUVVVhVRVVapZFVWVVUVVmlVRVZlVVFWVVVUVqVVVhpVVVVEFVUUUoAAgUUqqimWhZVZZaFVVVZUVVVUVRVVVFVFVVZVUVVWqVRVVlVVFVZVVUVWVVVRVFVVVFWpqqoqVVVVRhVVFEGAooFFKqoplkVVWVVhVVVUVFVVVFUVVVRVRVVWVVFVVlVUVVZVVRVWVVVFVlVVUVRVVVRVqqqqKlVVVUYRVRBBqqqgRSqqKVZFVVVVUVVVVVRVVVRVFVVVVUVVVlVRVVZVVFVWVVUVVVVVRVZVVVFUVVVUVaqqqipVVVVGmRUQQWqpkAYaZRVWRVVVVVFVVWVUVVVUVRVVVVVFVVZVUVVWVVRVVlVVFVVVVUVWVVVRVFVVVFWqqqoqVVVVRpkRGEFqVVgGFVWVVUVVVVVRVVVlVFVVVFUVVVVVRVVWVVFVVlVUVVZVVRVVVVVFVlVVUVVVVVRVqqqqKVVVVUaqqqqhVVZkBhVVlVVFVVVVUVVVVVhpVVRVFVVVVUVVVlVRVVZVVFZWVVUVRVVVRVRVVVFVVVWUVaqqqilVVVVGqqqqoJWqZAQVVZVVRVVVVVFVlZVYaVlYVRVVVVVFVVlVUVWWVVQFWlVVFQVVVUVUVVVRVVVVVKmqqqopaZqqhqqqqqCqqVgVFVWVVUVVVVVSVlWFVFVVZVUVVRVVRVVlVVFRVVVQAFZFVBUJVVSBVVVVUVWqqqiqqqqqKaqqqoqqqqqgqlVYFRVVVVVFVVVVUZUmRVRVURFVFVUkVUVVUVVBUClUEACqqqoqqVVQQVWVWmFVqqqoqqqqqimqqqqKqqqqoFVVVBUVVVVVRVVVUoBoGUGggqKpVRVUGaqKqqmqoqqpqqiqqaqqKqkUEAKpVVWSqaqqqKpVVVUVqqqqiqqqqqBVVVVVFVVVVUVVVVFAFAQJqKqqqaoqqqmqiqqpqqKqqaqoqqmqqiqpqqqKqaqqoqmqqqiqVVVVFaqqqoqqqqqgVVVVVRVVVVVFVVVSoqqqqaiqqqmqKqqpqoqqqaqiqqmqqKqpqqoqqaqqiqmqqqKpqqqoqqqqqimqqqqKqqqqoFVVVVUVVVVVRVVVUAAAAAEAAAABqiqqqaqKqqmqoqqpqqiqqaqqKqmqqoqpqqqiqaqqqKgAAAACqqqqiqqqqqFVVVVVFVVVUUVVVagAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAAqqqKqaqqoqmqqqioAAAAAqqqqoqqqqqhVVVVURVVVBmKqqqoAAAAAlRVVVUAAAABAAAAAQAAAAEAAAAAVVUVVqqqiqmqqqKqqqqoqAAAAAKqqqqKqqqqoVVVVWEVVVQBiqqqqAAAAAAAAAABVRVVVlVFVVZVUVVWVVRVVlVVFVYAAAACqqqiqgAAAAAAAAACqqqqiqqqqqFVVVVhFVVUAUVVVVQAAAAAAAAAAlUVVVZVRVVWVVFVVlVUVVaqqiqqAAAAAlVVUVZVVVRUAAAAAqqqqoqqqqqhqqqmkRVVVABFVVVUAAAAAAAAAAKqKqqqqoqqqqqiqqqqqKqoAAAAAlVVRVZVVVFWVVVUVAAAAAJVVVVGqqqqoVVVVVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACqqqiqqqqqKgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+const el=id=>document.getElementById(id);
+const colors=['#eeeae0','#c9d3d2','#096960','#d46c32','#5862a1'];
+for (let i=0;i<16;i++) for(const id of ['a','b'])
+  el(id).add(new Option(i+(i===0?' 黑':i===15?' 白':''),i));
+el('a').value=15;
+el('legend').innerHTML=['等待','0 中性','1 驱动','2 驱动','3 驱动'].map((v,i)=>'<span><b style="background:'+colors[i]+'"></b>'+v+'</span>').join('');
+let focusBand=0;
+function draw(){
+  const a=+el('a').value,b=+el('b').value,mode=+el('mode').value;
+  const group=mode||12, typing=!mode, binary=typing && a%15===0 && b%15===0;
+  const offset=binary?15:0, n=a===b?0:38-offset+12/group-1;
+  const reverse=el('reverse').checked, chart=el('chart'), slider=el('scan');
+  el('reverse').disabled=group===12;
+  el('summary').textContent=n?(38-offset)+' 个阶段  /  '+n+' 次扫描':'画面相同  /  0 次扫描';
+  slider.disabled=!n;
+  slider.max=n||1;
+  el('note').textContent=!n?'整帧相同，跳过传输。':typing?(binary?'黑白变化的前 15 个阶段均为中性，只发送余下 23 个阶段。':'涉及中间灰阶，保留全部 38 个阶段。未改变的像素保持中性。'):group===12?'全部分带同步执行完整波形。':'相邻 '+group+' 带同时开始，下一组推迟一次扫描。所有分带在最后一次扫描同步执行第 38 阶段。';
+  chart.replaceChildren();
+  chart.style.gridTemplateColumns='36px repeat('+(n||1)+',minmax(5px,1fr))';
+  const label=t=>{const x=document.createElement('span');x.textContent=t;chart.append(x)};
+  label('带');
+  for(let s=1;s<=n;s++)label(s%5===0||s===1?s:'');
+  if(!n)label('—');
+  for(let band=0;band<12;band++){
+    label(band+1);
+    if(!n){label('—');continue}
+    const delay=Math.floor((reverse?11-band:band)/group);
+    for(let s=0;s<n;s++){
+      let p=s-delay+offset;
+      if(s===n-1)p=37;else if(p<offset||p>=37)p=-1;
+      const code=p<0?-1:(data.charCodeAt(p*64+b*4+(a>>2))>>(6-2*(a%4)))&3;
+      const cell=document.createElement('i');
+      cell.style.background=colors[code+1];
+      cell.title='带 '+(band+1)+' · 扫描 '+(s+1)+(p<0?' · 等待':' · 阶段 '+(p+1)+' · 码 '+code);
+      cell.onpointerenter=cell.onclick=()=>{focusBand=band;slider.value=s+1;highlight()};
+      chart.append(cell);
+    }
+  }
+  function highlight(){
+    const s=+slider.value;
+    el('index').textContent=n?s+' / '+n:'0 / 0';
+    for(let i=0;i<12 && n;i++){
+      const cell=chart.children[(n+1)*(i+1)+s];
+      if(i===focusBand)el('detail').textContent=cell.title;
+      const prev=chart.querySelector('i.on[data-band="'+i+'"]');
+      if(prev)prev.className='';
+      cell.className='on';cell.dataset.band=i;
+    }
+    if(!n)el('detail').textContent='';
+  }
+  slider.oninput=highlight; highlight();
+}
+el('swap').onclick=()=>{const a=el('a'),b=el('b');[a.value,b.value]=[b.value,a.value];draw()};
+for(const id of ['a','b','mode','reverse'])el(id).onchange=draw;
+draw();
+</script>
+</html>
