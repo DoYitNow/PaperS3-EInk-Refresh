@@ -2,7 +2,7 @@
 
 以白底上打出一个黑色字为例。已经显示的背景和旧文字无需重复驱动，新字笔画对应白变黑。退格时方向相反。抗锯齿文字会出现白变浅灰、深灰变白等过渡，因此不能只记录像素是否发生变化。
 
-[运行离线演示](https://github.com/DoYitNow/YitBestEPD/releases/latest/download/trace.html) · [便携实现](../src/YitBestEPD.h) · [板级刷新入口](../src/papers3_refresh.cpp)
+[运行离线演示](https://github.com/DoYitNow/PaperS3-EInk-Refresh/releases/latest/download/trace.html) · [便携实现](../src/YitBestEPD.h) · [板级刷新入口](../src/papers3_refresh.cpp)
 
 ## 1. 差分保留方向
 

@@ -1,12 +1,12 @@
-# YitBestEPD
+# PaperS3-EInk-Refresh
 
-A portable C99/C++11 e-paper waveform engine and a native Arduino driver extracted from Yitwring’s Best refresh mode. [中文](../README.md) · [Release downloads](https://github.com/DoYitNow/YitBestEPD/releases/latest)
+A portable C99/C++11 e-paper waveform engine and a native Arduino driver extracted from Yitwring’s Best refresh mode. [中文](../README.md) · [Release downloads](https://github.com/DoYitNow/PaperS3-EInk-Refresh/releases/latest)
 
 ## Try it without hardware
 
 ```sh
-git clone https://github.com/DoYitNow/YitBestEPD.git
-cd YitBestEPD
+git clone https://github.com/DoYitNow/PaperS3-EInk-Refresh.git
+cd PaperS3-EInk-Refresh
 cc -std=c99 -Isrc examples/portable/trace.c -o trace
 ./trace
 ```
@@ -39,7 +39,7 @@ YitResult result = yit_stream(&frame, scratch, capacity, writeRow, context);
 
 ## M5Stack PaperS3
 
-Install the [Arduino ZIP](https://github.com/DoYitNow/YitBestEPD/releases/latest/download/YitBestEPD.zip). Use Arduino ESP32 3.3.10, ESP32S3 Dev Module, 16 MB flash and OPI PSRAM. Run [PaperS3.ino](../examples/PaperS3/PaperS3.ino). The library owns the LCD peripheral. Keep M5.Display disabled and serialize calls on one pinned task.
+Install the [Arduino ZIP](https://github.com/DoYitNow/PaperS3-EInk-Refresh/releases/latest/download/YitBestEPD.zip). Use Arduino ESP32 3.3.10, ESP32S3 Dev Module, 16 MB flash and OPI PSRAM. Run [PaperS3.ino](../examples/PaperS3/PaperS3.ino). The library owns the LCD peripheral. Keep M5.Display disabled and serialize calls on one pinned task.
 
 `papers3::initDisplay()` returns a 960 × 540 landscape buffer or null. Draw a complete frame and call `papers3::refresh()`. For a page turn use `papers3::refresh(papers3::pageTurn(true, 0), papers3::BandTiming::paired)`. Use `Update::typing` for edits and `Update::clean` for maintenance. An optional 16-byte-aligned complete target can be borrowed until the synchronous call returns. Use `releasePower()` when idle and `endDisplay()` on the initialization core when finished.
 

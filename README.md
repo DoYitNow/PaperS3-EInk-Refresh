@@ -1,12 +1,12 @@
-# YitBestEPD
+# PaperS3-EInk-Refresh
 
 **墨水屏上的一笔一画，怎样变成面板能执行的驱动序列？**
 
 从 Yitwring 的「最佳」刷新模式提取的 16 灰阶刷新库。比较新旧画面，按每个像素的灰阶变化查波形表，最后生成每轮扫描需要的 2 位驱动码。PaperS3 可直接运行，其他平台可以单独使用差分、分带调度和逐行编码。
 
-[English](docs/English.md) · [算法与移植](docs/algorithm.md) · [下载 Arduino 库](https://github.com/DoYitNow/YitBestEPD/releases/latest/download/YitBestEPD.zip) · [下载单头文件](https://github.com/DoYitNow/YitBestEPD/releases/latest/download/YitBestEPD.h) · [离线波形查看器](https://github.com/DoYitNow/YitBestEPD/releases/latest/download/trace.html)
+[English](docs/English.md) · [算法与移植](docs/algorithm.md) · [下载 Arduino 库](https://github.com/DoYitNow/PaperS3-EInk-Refresh/releases/latest/download/YitBestEPD.zip) · [下载单头文件](https://github.com/DoYitNow/PaperS3-EInk-Refresh/releases/latest/download/YitBestEPD.h) · [离线波形查看器](https://github.com/DoYitNow/PaperS3-EInk-Refresh/releases/latest/download/trace.html)
 
-[![白变黑的双带扫描时序，12 带共 43 次扫描](docs/trace.png)](https://github.com/DoYitNow/YitBestEPD/releases/latest/download/trace.html)
+[![白变黑的双带扫描时序，12 带共 43 次扫描](docs/trace.png)](https://github.com/DoYitNow/PaperS3-EInk-Refresh/releases/latest/download/trace.html)
 
 下载后用浏览器打开 `trace.html`。试试把「双带翻页」切到「输入刷新」，再把旧灰阶从 15 改成 7。扫描次数会从 **43 → 23 → 38**。原因是黑白输入可以略过开头 15 个中性阶段，灰阶变化需要保留完整波形。
 
@@ -59,8 +59,8 @@ void loop() { delay(1000); }
 ## 其他平台
 
 ```sh
-git clone https://github.com/DoYitNow/YitBestEPD.git
-cd YitBestEPD
+git clone https://github.com/DoYitNow/PaperS3-EInk-Refresh.git
+cd PaperS3-EInk-Refresh
 cc -std=c99 -Isrc examples/portable/trace.c -o trace
 ./trace
 ```
